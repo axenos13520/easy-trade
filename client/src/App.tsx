@@ -7,6 +7,8 @@ import Home from "./components/Home";
 import { Page, setPage } from "./features/pageSlice";
 import Signup from "./components/Signup";
 import Footer from "./components/Footer";
+import { sendRequest } from "./features/api";
+import { setUser } from "./features/userSlice";
 
 const routes: { [key: string]: Page } = {
     "/home": Page.Home,
@@ -29,6 +31,19 @@ export default function App() {
             path = "/home";
             window.history.pushState("home", "Home", path);
         }
+
+        const verifyToken = async () => {
+            const userInfo = await sendRequest({
+                endpoint: "users/verify",
+                method: "GET",
+            });
+
+            if (!("error" in userInfo)) {
+                dispatch(setUser(userInfo));
+            }
+        };
+
+        verifyToken();
     }, []);
 
     return (

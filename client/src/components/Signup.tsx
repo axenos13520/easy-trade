@@ -1,6 +1,9 @@
 import { useState } from "react";
 import sideImage from "./assets/signup-side.jpg";
 import { sendRequest } from "../features/api";
+import { useAppDispatch } from "../app/hooks";
+import { setUser } from "../features/userSlice";
+import { Page, setPage } from "../features/pageSlice";
 
 interface User {
     username: string;
@@ -22,6 +25,8 @@ export default function Signup() {
     const [userForm, setUserForm] = useState<User>(initialState);
     const [errorInfo, setErrorInfo] = useState<User>(initialState);
     const [mode, setMode] = useState<"login" | "signup">("signup");
+
+    const dispatch = useAppDispatch();
 
     const tryCreateUser = async () => {
         const newErrorInfo: User = { ...initialState };
@@ -66,7 +71,7 @@ export default function Signup() {
     };
 
     const tryLogin = async () => {
-        const newErrorInfo: User = initialState;
+        const newErrorInfo: User = { ...initialState };
 
         let valid = true;
 
@@ -79,6 +84,36 @@ export default function Signup() {
             newErrorInfo.pwd = "Invalid password";
             valid = false;
         }
+
+        if (valid) {
+            const res = await sendRequest({
+                endpoint: "users/login",
+                method: "POST",
+                headers: {
+                    Authorization: `Basic ${btoa(userForm.username + ":" + userForm.pwd)}`,
+                },
+            });
+
+            if ("error" in res) {
+                if (res["error"].toLowerCase().includes("user"))
+                    newErrorInfo.username = "User not found";
+                else newErrorInfo.pwd = "Wrong password";
+            } else {
+                const userInfo = await sendRequest({
+                    endpoint: "users/verify",
+                    method: "GET",
+                });
+
+                if ("error" in userInfo) {
+                    window.alert(userInfo["error"]);
+                } else {
+                    dispatch(setUser(userInfo));
+                    dispatch(setPage(Page.Home));
+                }
+            }
+        }
+
+        setErrorInfo(newErrorInfo);
     };
 
     return (
@@ -164,6 +199,7 @@ export default function Signup() {
                                 onClick={() => {
                                     setMode("login");
                                     setUserForm(initialState);
+                                    setErrorInfo(initialState);
                                 }}
                             >
                                 Log in
@@ -177,9 +213,12 @@ export default function Signup() {
                         <h3 className="mb-4 text-4xl font-bold tracking-wide text-nowrap">
                             Log in to Easy Trade
                         </h3>
-                        <p className="mb-12">Enter your details below</p>
+                        <p className="mb-20">Enter your details below</p>
+                        <p className={"text-sm text-" + errorColor}>
+                            {errorInfo.username}
+                        </p>
                         <input
-                            className="mt-10 pb-2 w-full border-b-2 border-solid border-stone-300 outline-none"
+                            className="mb-10 pb-2 w-full border-b-2 border-solid border-stone-300 outline-none"
                             placeholder="Username"
                             type="text"
                             value={userForm.username}
@@ -190,8 +229,11 @@ export default function Signup() {
                                 }))
                             }
                         />
+                        <p className={"text-sm text-" + errorColor}>
+                            {errorInfo.pwd}
+                        </p>
                         <input
-                            className="mt-10 pb-2 w-full border-b-2 border-solid border-stone-300 outline-none"
+                            className="pb-2 w-full border-b-2 border-solid border-stone-300 outline-none"
                             placeholder="Password"
                             type="password"
                             value={userForm.pwd}
@@ -203,12 +245,19 @@ export default function Signup() {
                             }
                         />
                         <div className="flex flex-row items-center justify-between">
-                            <button className="mt-10 mb-8 bg-red-700 py-4 w-full text-white text-lg rounded-md cursor-pointer">
+                            <button
+                                className="mt-10 mb-8 bg-red-700 py-4 w-full text-white text-lg rounded-md cursor-pointer"
+                                onClick={() => tryLogin()}
+                            >
                                 Log In
                             </button>
                             <p
                                 className="ml-24 text-red-700 text-nowrap cursor-pointer"
-                                onClick={() => setMode("signup")}
+                                onClick={() => {
+                                    setMode("signup");
+                                    setUserForm(initialState);
+                                    setErrorInfo(initialState);
+                                }}
                             >
                                 Forgot Password?
                             </p>

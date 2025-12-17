@@ -9,6 +9,8 @@ import cancelIcon from "./assets/cancel.svg";
 import reviewIcon from "./assets/reviews.svg";
 import logoutIcon from "./assets/logout.svg";
 import Search from "./Search";
+import { sendRequest } from "../features/api";
+import { setUser } from "../features/userSlice";
 
 const pages = [
     { page: Page.Home, name: "Home", route: "/home" },
@@ -25,6 +27,12 @@ export default function Header() {
 
     const dispatch = useAppDispatch();
 
+    const logout = async () => {
+        await sendRequest({ endpoint: "users/logout", method: "POST" });
+        dispatch(setUser({}));
+        dispatch(setPage(Page.SignUp));
+    };
+
     return (
         <div className="flex justify-center w-svw pt-10 pb-4 border-b border-solid border-gray-300">
             <div
@@ -34,22 +42,27 @@ export default function Header() {
             <div className="flex flex-row items-center justify-between w-6xl">
                 <h1 className="text-xl font-bold">Easy Trade</h1>
                 <div className="flex flex-row items-start">
-                    {pages.map((p, i) => (
-                        <p
-                            key={i}
-                            className={`cursor-pointer ${page === p.page ? "border-b-2 border-solid border-gray-400" : ""} ${i === 0 ? "" : "ml-12"}`}
-                            onClick={() => {
-                                dispatch(setPage(p.page));
-                                window.history.pushState(
-                                    p.name,
-                                    p.name,
-                                    p.route,
-                                );
-                            }}
-                        >
-                            {p.name}
-                        </p>
-                    ))}
+                    {pages.map((p, i) => {
+                        if (user.userId !== undefined && p.page === Page.SignUp)
+                            return null;
+
+                        return (
+                            <p
+                                key={i}
+                                className={`cursor-pointer ${page === p.page ? "border-b-2 border-solid border-gray-400" : ""} ${i === 0 ? "" : "ml-12"}`}
+                                onClick={() => {
+                                    dispatch(setPage(p.page));
+                                    window.history.pushState(
+                                        p.name,
+                                        p.name,
+                                        p.route,
+                                    );
+                                }}
+                            >
+                                {p.name}
+                            </p>
+                        );
+                    })}
                 </div>
                 <div className="flex flex-row items-center">
                     <Search />
@@ -131,7 +144,10 @@ export default function Header() {
                                         />
                                         <p>My Reviews</p>
                                     </div>
-                                    <div className="mt-3 flex flex-row items-center cursor-pointer">
+                                    <div
+                                        className="mt-3 flex flex-row items-center cursor-pointer"
+                                        onClick={() => logout()}
+                                    >
                                         <img
                                             className="white-svg h-6 mr-4"
                                             src={logoutIcon}
