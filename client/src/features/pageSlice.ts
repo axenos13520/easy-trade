@@ -5,6 +5,7 @@ export enum Page {
     Contact,
     About,
     SignUp,
+    Account,
 }
 
 interface PageState {

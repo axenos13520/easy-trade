@@ -54,7 +54,7 @@ export default function Signup() {
         }
 
         if (valid) {
-            await sendRequest({
+            const createRes = await sendRequest({
                 endpoint: "users",
                 method: "POST",
                 body: {
@@ -64,7 +64,14 @@ export default function Signup() {
                 },
             });
 
-            setUserForm({ ...initialState });
+            if ("error" in createRes) {
+                if (createRes["error"].toLowerCase().includes("username"))
+                    newErrorInfo.username = createRes["error"];
+            } else {
+                await tryLogin();
+
+                setUserForm({ ...initialState });
+            }
         }
 
         setErrorInfo(newErrorInfo);

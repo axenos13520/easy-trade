@@ -15,6 +15,7 @@ const routes: { [key: string]: Page } = {
     "/about": Page.About,
     "/contact": Page.Contact,
     "/signup": Page.SignUp,
+    "/home/account": Page.Account,
 };
 
 export default function App() {
@@ -23,27 +24,40 @@ export default function App() {
     const dispatch = useAppDispatch();
 
     useEffect(() => {
-        let path = window.location.pathname;
-
-        if (path in routes) {
-            dispatch(setPage(routes[path]));
-        } else {
-            path = "/home";
-            window.history.pushState("home", "Home", path);
-        }
-
         const verifyToken = async () => {
             const userInfo = await sendRequest({
                 endpoint: "users/verify",
                 method: "GET",
             });
 
-            if (!("error" in userInfo)) {
+            if (!("error" in userInfo) && "userId" in userInfo) {
                 dispatch(setUser(userInfo));
+
+                return true;
+            }
+
+            return false;
+        };
+
+        const worker = async () => {
+            const authorized = await verifyToken();
+
+            let path = window.location.pathname;
+
+            if (path in routes) {
+                if (path === "/signup" && authorized) {
+                    path = "/home";
+                    window.history.pushState("home", "Home", path);
+                }
+
+                dispatch(setPage(routes[path]));
+            } else {
+                path = "/home";
+                window.history.pushState("home", "Home", path);
             }
         };
 
-        verifyToken();
+        worker();
     }, []);
 
     return (

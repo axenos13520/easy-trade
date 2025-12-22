@@ -61,12 +61,21 @@ app.post("/users", async (req, res) => {
 
     const hash = await argon2.hash(pwd);
 
-    pool.query(
-        "INSERT INTO users (name, fullname, pwd_hash) VALUES ($1, $2, $3)",
-        [req.body["name"], req.body["fullname"], hash],
-    );
+    let failed = false;
 
-    res.json({ message: "User created successfully" });
+    await pool
+        .query(
+            "INSERT INTO users (name, fullname, pwd_hash) VALUES ($1, $2, $3)",
+            [req.body["name"], req.body["fullname"], hash],
+        )
+        .catch((err: Error) => {
+            failed = true;
+
+            if (err.message.includes("duplicate"))
+                res.status(400).json({ error: "Username already exists" });
+        });
+
+    if (!failed) res.json({ message: "User created successfully" });
 });
 
 app.put("/users", async (req, res) => {
